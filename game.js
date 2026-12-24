@@ -1059,6 +1059,62 @@ btnNotebook.addEventListener("click", () => {
 
 btnCloseNotebook.addEventListener("click", () => notebookOverlay.classList.add("hidden"));
 
+// Keyboard Controls (1-4 select material, H heat, C catalyst, Enter/Space react, R reset, Esc close modals)
+window.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    levelsOverlay.classList.add("hidden");
+    notebookOverlay.classList.add("hidden");
+    instructionsOverlay.classList.add("hidden");
+    return;
+  }
+  if (!menuOverlay.classList.contains("hidden")) {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      btnStartGame.click();
+    }
+    return;
+  }
+  if (!modalOverlay.classList.contains("hidden")) {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      btnNext.click();
+    }
+    return;
+  }
+
+  const key = e.key.toLowerCase();
+  if (["1", "2", "3", "4"].includes(key)) {
+    const idx = Number(key) - 1;
+    const shelf = LEVELS[state.levelIndex].shelf;
+    if (idx < shelf.length) {
+      const blocked = LEVELS[state.levelIndex].blockedSlots || [];
+      const emptyIdx = state.slots.findIndex((s, i) => s === null && !blocked.includes(i));
+      if (emptyIdx !== -1) {
+        state.slots[emptyIdx] = shelf[idx];
+        state.moves++;
+        sfx.drop();
+        updateHUD();
+      }
+    }
+  } else if (key === "h") {
+    state.heatOn = !state.heatOn;
+    state.moves++;
+    sfx.toggle();
+    updateHUD();
+  } else if (key === "c") {
+    state.catalystOn = !state.catalystOn;
+    state.moves++;
+    sfx.toggle();
+    updateHUD();
+  } else if (e.key === "Enter" || e.key === " ") {
+    e.preventDefault();
+    attemptReaction();
+  } else if (key === "r") {
+    sfx.toggle();
+    loadLevel(state.levelIndex);
+  }
+});
+
 btnStartGame.addEventListener("click", () => {
   sfx.toggle();
   menuOverlay.classList.add("hidden");

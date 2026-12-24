@@ -31,6 +31,15 @@ const notebookOverlay = document.getElementById("notebook-overlay");
 const notebookList = document.getElementById("notebook-list");
 const btnCloseNotebook = document.getElementById("btn-close-notebook");
 
+const menuOverlay = document.getElementById("menu-overlay");
+const btnStartGame = document.getElementById("btn-start-game");
+const btnInstructions = document.getElementById("btn-instructions");
+const btnExitGame = document.getElementById("btn-exit-game");
+
+const instructionsOverlay = document.getElementById("instructions-overlay");
+const btnCloseInstructions = document.getElementById("btn-close-instructions");
+const btnInstructionsBack = document.getElementById("btn-instructions-back");
+
 // ============================================================================
 // Web Audio Synthesizer (No external assets required)
 // ============================================================================
@@ -926,6 +935,32 @@ btnNotebook.addEventListener("click", () => {
 });
 
 btnCloseNotebook.addEventListener("click", () => notebookOverlay.classList.add("hidden"));
+
+btnStartGame.addEventListener("click", () => {
+  sfx.toggle();
+  menuOverlay.classList.add("hidden");
+  loadLevel(state.levelIndex);
+});
+
+btnInstructions.addEventListener("click", () => {
+  sfx.toggle();
+  instructionsOverlay.classList.remove("hidden");
+});
+
+const closeInstructions = () => {
+  sfx.toggle();
+  instructionsOverlay.classList.add("hidden");
+};
+btnCloseInstructions.addEventListener("click", closeInstructions);
+btnInstructionsBack.addEventListener("click", closeInstructions);
+
+btnExitGame.addEventListener("click", () => {
+  sfx.toggle();
+  window.close();
+  // Fallback if browser blocks window.close()
+  menuOverlay.querySelector(".menu-subtitle").textContent =
+    "You can now close this browser tab.";
+});
 
 // ============================================================================
 // Main Loop

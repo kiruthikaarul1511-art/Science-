@@ -46,6 +46,39 @@
     <main class="canvas-wrapper">
       <canvas id="gameCanvas" width="960" height="600"></canvas>
 
+      <!-- Main Menu Overlay -->
+      <div id="menu-overlay" class="modal">
+        <div class="modal-card menu-card">
+          <span class="badge">G0378</span>
+          <h2 class="menu-title">Science Lab</h2>
+          <p class="menu-subtitle">2D Educational Chemistry Puzzle</p>
+          <div class="menu-buttons">
+            <button id="btn-start-game" class="btn btn-primary btn-lg">Start Game</button>
+            <button id="btn-instructions" class="btn btn-secondary btn-lg">Instructions</button>
+            <button id="btn-exit-game" class="btn btn-secondary btn-lg">Exit</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Instructions Overlay -->
+      <div id="instructions-overlay" class="modal hidden">
+        <div class="modal-card modal-wide">
+          <div class="modal-header">
+            <h2>How to Play</h2>
+            <button id="btn-close-instructions" class="btn btn-icon">✕</button>
+          </div>
+          <div class="instructions-body">
+            <p>1. <strong>Check the Target Compound</strong> in the top-left card (e.g., H₂O, NaCl, CO₂).</p>
+            <p>2. <strong>Drag elements</strong> from the Element Shelf into the <strong>Reaction Chamber</strong> slots.</p>
+            <p>3. <strong>Toggle Apparatus</strong> (🔥 Heat or ⚡ Catalyst) if the reaction requires them.</p>
+            <p>4. Click <strong>MIX &amp; REACT</strong> to synthesize the compound and unlock its factoid in your Lab Notebook!</p>
+          </div>
+          <div class="modal-actions" style="margin-top: 18px;">
+            <button id="btn-instructions-back" class="btn btn-primary">Got It!</button>
+          </div>
+        </div>
+      </div>
+
       <!-- Level Complete / Educational Factoid Overlay -->
       <div id="modal-overlay" class="modal hidden">
         <div class="modal-card">

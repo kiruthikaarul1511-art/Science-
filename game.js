@@ -107,15 +107,15 @@ const sfx = new SoundFX();
 // Chemical Data & 8 Progressive Puzzle Levels
 // ============================================================================
 const ELEMENTS = {
-  H2: { formula: "H₂", name: "Hydrogen", color: "#38bdf8" },
-  O2: { formula: "O₂", name: "Oxygen", color: "#fb7185" },
-  Na: { formula: "Na", name: "Sodium", color: "#e2e8f0" },
-  Cl2: { formula: "Cl₂", name: "Chlorine", color: "#a3e635" },
-  C: { formula: "C", name: "Carbon", color: "#64748b" },
-  N2: { formula: "N₂", name: "Nitrogen", color: "#818cf8" },
-  S: { formula: "S", name: "Sulfur", color: "#facc15" },
-  H2O: { formula: "H₂O", name: "Water", color: "#0ea5e9" },
-  CO2: { formula: "CO₂", name: "Carbon Dioxide", color: "#94a3b8" },
+  H2: { formula: "H₂", name: "Hydrogen", color: "#38bdf8", shape: "gas" },
+  O2: { formula: "O₂", name: "Oxygen", color: "#fb7185", shape: "gas" },
+  Na: { formula: "Na", name: "Sodium", color: "#e2e8f0", shape: "crystal" },
+  Cl2: { formula: "Cl₂", name: "Chlorine", color: "#a3e635", shape: "tube" },
+  C: { formula: "C", name: "Carbon", color: "#94a3b8", shape: "crystal" },
+  N2: { formula: "N₂", name: "Nitrogen", color: "#818cf8", shape: "gas" },
+  S: { formula: "S", name: "Sulfur", color: "#facc15", shape: "crystal" },
+  H2O: { formula: "H₂O", name: "Water", color: "#0ea5e9", shape: "beaker" },
+  CO2: { formula: "CO₂", name: "Carbon Dioxide", color: "#67e8f9", shape: "flask" },
 };
 
 const LEVELS = [
@@ -442,47 +442,91 @@ function drawFlask(x, y, key, radius = 34, isGhost = false) {
   ctx.save();
   if (isGhost) ctx.globalAlpha = 0.88;
 
-  // Flask neck
-  const neckW = radius * 0.48;
-  const neckH = radius * 0.55;
-  ctx.fillStyle = "rgba(226, 232, 240, 0.12)";
-  ctx.strokeStyle = "rgba(226, 232, 240, 0.65)";
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.rect(x - neckW / 2, y - radius - neckH + 6, neckW, neckH);
-  ctx.fill();
-  ctx.stroke();
+  if (el.shape === "crystal") {
+    // Hexagonal solid crystal representation
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const ang = (i * Math.PI) / 3 - Math.PI / 6;
+      const px = x + Math.cos(ang) * radius;
+      const py = y + Math.sin(ang) * radius;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fillStyle = el.color + "33";
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = el.color;
+    ctx.stroke();
+  } else if (el.shape === "beaker") {
+    // Graduated beaker representation
+    const w = radius * 1.6;
+    const h = radius * 1.85;
+    ctx.beginPath();
+    ctx.roundRect(x - w / 2, y - h / 2, w, h, [3, 3, 8, 8]);
+    ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = el.color;
+    ctx.stroke();
+    ctx.fillStyle = el.color + "aa";
+    ctx.beginPath();
+    ctx.roundRect(x - w / 2 + 3, y, w - 6, h / 2 - 3, [0, 0, 6, 6]);
+    ctx.fill();
+  } else if (el.shape === "tube") {
+    // Tall test tube representation
+    const w = radius * 0.95;
+    const h = radius * 2.0;
+    ctx.beginPath();
+    ctx.roundRect(x - w / 2, y - h / 2, w, h, [3, 3, w / 2, w / 2]);
+    ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = el.color;
+    ctx.stroke();
+    ctx.fillStyle = el.color + "aa";
+    ctx.beginPath();
+    ctx.roundRect(x - w / 2 + 3, y - 4, w - 6, h / 2, [0, 0, w / 2, w / 2]);
+    ctx.fill();
+  } else {
+    // Flask neck & round-bottom glass body (for gas / flask)
+    const neckW = radius * 0.48;
+    const neckH = radius * 0.55;
+    ctx.fillStyle = "rgba(226, 232, 240, 0.12)";
+    ctx.strokeStyle = "rgba(226, 232, 240, 0.65)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.rect(x - neckW / 2, y - radius - neckH + 6, neckW, neckH);
+    ctx.fill();
+    ctx.stroke();
 
-  // Flask rim
-  ctx.beginPath();
-  ctx.roundRect(x - neckW * 0.68, y - radius - neckH + 2, neckW * 1.36, 6, 3);
-  ctx.fillStyle = "rgba(226, 232, 240, 0.5)";
-  ctx.fill();
+    ctx.beginPath();
+    ctx.roundRect(x - neckW * 0.68, y - radius - neckH + 2, neckW * 1.36, 6, 3);
+    ctx.fillStyle = "rgba(226, 232, 240, 0.5)";
+    ctx.fill();
 
-  // Round-bottom glass body
-  ctx.beginPath();
-  ctx.arc(x, y, radius, 0, Math.PI * 2);
-  ctx.fillStyle = "rgba(15, 23, 42, 0.82)";
-  ctx.fill();
-  ctx.lineWidth = 2.5;
-  ctx.strokeStyle = el.color;
-  ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(15, 23, 42, 0.82)";
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = el.color;
+    ctx.stroke();
 
-  // Colorful gradient liquid inside bottom half
-  const grad = ctx.createLinearGradient(x, y - 4, x, y + radius);
-  grad.addColorStop(0, el.color + "aa");
-  grad.addColorStop(1, el.color + "ee");
-  ctx.beginPath();
-  ctx.arc(x, y, radius - 4, 0.12 * Math.PI, 0.88 * Math.PI);
-  ctx.closePath();
-  ctx.fillStyle = grad;
-  ctx.fill();
+    const grad = ctx.createLinearGradient(x, y - 4, x, y + radius);
+    grad.addColorStop(0, el.color + "aa");
+    grad.addColorStop(1, el.color + "ee");
+    ctx.beginPath();
+    ctx.arc(x, y, radius - 4, 0.12 * Math.PI, 0.88 * Math.PI);
+    ctx.closePath();
+    ctx.fillStyle = grad;
+    ctx.fill();
 
-  // Specular glass highlight
-  ctx.beginPath();
-  ctx.arc(x - radius * 0.35, y - radius * 0.35, radius * 0.22, 0, Math.PI * 2);
-  ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
-  ctx.fill();
+    ctx.beginPath();
+    ctx.arc(x - radius * 0.35, y - radius * 0.35, radius * 0.22, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
+    ctx.fill();
+  }
 
   // Formula text
   ctx.fillStyle = "#ffffff";

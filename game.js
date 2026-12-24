@@ -126,6 +126,7 @@ const LEVELS = [
     targetName: "Water",
     targetColor: "#0ea5e9",
     required: ["H2", "O2"],
+    blockedSlots: [1, 3],
     requiresHeat: false,
     requiresCatalyst: false,
     shelf: ["H2", "O2", "C", "N2"],
@@ -717,16 +718,25 @@ function render() {
 
   // Slots inside chamber
   const slots = getSlotPositions();
+  const blocked = lvl.blockedSlots || [];
   slots.forEach((pos, idx) => {
+    const isBlocked = blocked.includes(idx);
     ctx.beginPath();
     ctx.arc(pos.x, pos.y, 34, 0, Math.PI * 2);
-    ctx.strokeStyle = "rgba(148, 163, 184, 0.3)";
-    ctx.setLineDash([5, 5]);
+    ctx.strokeStyle = isBlocked ? "rgba(251, 113, 133, 0.55)" : "rgba(148, 163, 184, 0.3)";
+    ctx.setLineDash(isBlocked ? [] : [5, 5]);
     ctx.lineWidth = 2;
     ctx.stroke();
     ctx.setLineDash([]);
 
-    if (state.slots[idx]) {
+    if (isBlocked) {
+      ctx.fillStyle = "rgba(251, 113, 133, 0.14)";
+      ctx.fill();
+      ctx.fillStyle = "#fb7185";
+      ctx.font = "bold 16px 'Segoe UI', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("🔒", pos.x, pos.y + 5);
+    } else if (state.slots[idx]) {
       drawFlask(pos.x, pos.y, state.slots[idx], 32);
     } else {
       ctx.fillStyle = "rgba(148, 163, 184, 0.3)";
@@ -894,7 +904,8 @@ function onPointerUp() {
 
   // Place in Reaction Chamber on click OR if dropped inside chamber
   if (isClick || hitRect(x, y, LAYOUT.chamber)) {
-    const emptyIdx = state.slots.findIndex((s) => s === null);
+    const blocked = LEVELS[state.levelIndex].blockedSlots || [];
+    const emptyIdx = state.slots.findIndex((s, idx) => s === null && !blocked.includes(idx));
     if (emptyIdx !== -1) {
       state.slots[emptyIdx] = key;
       state.moves++;

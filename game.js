@@ -257,6 +257,7 @@ const state = {
   statusMessage: "Drag elements into the Reaction Chamber!",
   statusColor: "#94a3b8",
   levelWon: false,
+  levelLost: false,
   time: 0,
   timeLeft: 60,
   hazard: { x: 400, y: 120, vx: 170, r: 18 },
@@ -284,6 +285,7 @@ function loadLevel(index) {
   state.slots = [null, null, null, null];
   state.dragging = null;
   state.levelWon = false;
+  state.levelLost = false;
 
   const lvl = LEVELS[index];
   state.statusMessage =
@@ -292,6 +294,7 @@ function loadLevel(index) {
       : `Goal: Synthesize ${lvl.targetName} (${lvl.targetFormula})`;
   state.statusColor = "#38bdf8";
 
+  btnNext.style.display = "inline-block";
   modalOverlay.classList.add("hidden");
   updateHUD();
 }
@@ -1151,14 +1154,18 @@ function loop(now) {
   state.time += dt;
 
   updateParticles(dt);
-  if (!state.levelWon && menuOverlay.classList.contains("hidden")) {
+  if (!state.levelWon && !state.levelLost && menuOverlay.classList.contains("hidden")) {
     state.timeLeft = Math.max(0, state.timeLeft - dt);
     hudTimer.textContent = `${Math.ceil(state.timeLeft)}s`;
     if (state.timeLeft <= 0) {
+      state.levelLost = true;
       sfx.error();
-      loadLevel(state.levelIndex);
-      state.statusMessage = "Time's up! Experiment reset.";
-      state.statusColor = "#fb7185";
+      modalStars.textContent = "☆☆☆";
+      modalTitle.textContent = "Time's Up! Experiment Failed";
+      modalEquation.textContent = "Incomplete Reaction";
+      modalFact.textContent = "The timer ran out before the target compound was synthesized. Click Replay to try again!";
+      btnNext.style.display = "none";
+      modalOverlay.classList.remove("hidden");
     }
   }
   render();

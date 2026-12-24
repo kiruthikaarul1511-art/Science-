@@ -719,23 +719,35 @@ function render() {
   ctx.fillStyle = "#94a3b8";
   ctx.font = "bold 12px 'Segoe UI', sans-serif";
   ctx.textAlign = "left";
-  ctx.fillText("TARGET COMPOUND", tb.x + 16, tb.y + 24);
+  ctx.fillText(lvl.targetFormula2 ? "DUAL TARGETS" : "TARGET COMPOUND", tb.x + 16, tb.y + 24);
 
-  ctx.fillStyle = lvl.targetColor;
-  ctx.font = lvl.targetFormula2 ? "bold 24px 'Segoe UI', sans-serif" : "bold 32px 'Segoe UI', sans-serif";
-  ctx.fillText(
-    lvl.targetFormula2 ? `${lvl.targetFormula} + ${lvl.targetFormula2}` : lvl.targetFormula,
-    tb.x + 16,
-    tb.y + 64
-  );
+  if (lvl.targetFormula2) {
+    // Two separate target badges side-by-side
+    drawRoundedRect(tb.x + 14, tb.y + 36, 98, 70, 10, "rgba(15, 23, 42, 0.85)", "rgba(56, 189, 248, 0.3)");
+    drawRoundedRect(tb.x + 126, tb.y + 36, 98, 70, 10, "rgba(15, 23, 42, 0.85)", "rgba(52, 211, 153, 0.3)");
 
-  ctx.fillStyle = "#f1f5f9";
-  ctx.font = "14px 'Segoe UI', sans-serif";
-  ctx.fillText(
-    lvl.targetName2 ? `${lvl.targetName} & ${lvl.targetName2}` : lvl.targetName,
-    tb.x + 16,
-    tb.y + 96
-  );
+    ctx.fillStyle = lvl.targetColor;
+    ctx.font = "bold 20px 'Segoe UI', sans-serif";
+    ctx.fillText(lvl.targetFormula, tb.x + 24, tb.y + 64);
+    ctx.fillStyle = "#cbd5e1";
+    ctx.font = "11px 'Segoe UI', sans-serif";
+    ctx.fillText(lvl.targetName, tb.x + 24, tb.y + 92);
+
+    ctx.fillStyle = "#34d399";
+    ctx.font = "bold 20px 'Segoe UI', sans-serif";
+    ctx.fillText(lvl.targetFormula2, tb.x + 136, tb.y + 64);
+    ctx.fillStyle = "#cbd5e1";
+    ctx.font = "11px 'Segoe UI', sans-serif";
+    ctx.fillText(lvl.targetName2, tb.x + 136, tb.y + 92);
+  } else {
+    ctx.fillStyle = lvl.targetColor;
+    ctx.font = "bold 32px 'Segoe UI', sans-serif";
+    ctx.fillText(lvl.targetFormula, tb.x + 16, tb.y + 64);
+
+    ctx.fillStyle = "#f1f5f9";
+    ctx.font = "14px 'Segoe UI', sans-serif";
+    ctx.fillText(lvl.targetName, tb.x + 16, tb.y + 96);
+  }
 
   // 2. Reaction Chamber
   const ch = LAYOUT.chamber;

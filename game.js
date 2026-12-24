@@ -136,17 +136,19 @@ const LEVELS = [
   },
   {
     id: 2,
-    title: "Create Table Salt",
+    title: "Dual Synthesis: Salt & Water",
     targetFormula: "NaCl",
     targetName: "Sodium Chloride",
-    targetColor: "#f8fafc",
-    required: ["Na", "Cl2"],
+    targetFormula2: "H₂O",
+    targetName2: "Water",
+    targetColor: "#38bdf8",
+    required: ["Na", "Cl2", "H2", "O2"],
     requiresHeat: false,
     requiresCatalyst: false,
     shelf: ["Na", "Cl2", "H2", "O2"],
-    equation: "2Na + Cl₂  →  2NaCl",
-    fact: "Reactive sodium metal (Na) and toxic chlorine gas (Cl₂) combine vigorously to form harmless table salt (NaCl).",
-    parMoves: 2,
+    equation: "2Na + Cl₂ → 2NaCl   &   2H₂ + O₂ → 2H₂O",
+    fact: "Simultaneous synthesis! Combining Na + Cl₂ yields table salt (NaCl), while H₂ + O₂ forms water (H₂O).",
+    parMoves: 4,
   },
   {
     id: 3,
@@ -690,12 +692,20 @@ function render() {
   ctx.fillText("TARGET COMPOUND", tb.x + 16, tb.y + 24);
 
   ctx.fillStyle = lvl.targetColor;
-  ctx.font = "bold 32px 'Segoe UI', sans-serif";
-  ctx.fillText(lvl.targetFormula, tb.x + 16, tb.y + 64);
+  ctx.font = lvl.targetFormula2 ? "bold 24px 'Segoe UI', sans-serif" : "bold 32px 'Segoe UI', sans-serif";
+  ctx.fillText(
+    lvl.targetFormula2 ? `${lvl.targetFormula} + ${lvl.targetFormula2}` : lvl.targetFormula,
+    tb.x + 16,
+    tb.y + 64
+  );
 
   ctx.fillStyle = "#f1f5f9";
-  ctx.font = "15px 'Segoe UI', sans-serif";
-  ctx.fillText(lvl.targetName, tb.x + 16, tb.y + 96);
+  ctx.font = "14px 'Segoe UI', sans-serif";
+  ctx.fillText(
+    lvl.targetName2 ? `${lvl.targetName} & ${lvl.targetName2}` : lvl.targetName,
+    tb.x + 16,
+    tb.y + 96
+  );
 
   // 2. Reaction Chamber
   const ch = LAYOUT.chamber;

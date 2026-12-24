@@ -431,34 +431,60 @@ function drawRoundedRect(x, y, w, h, r, fill, stroke) {
 function drawFlask(x, y, key, radius = 34, isGhost = false) {
   const el = ELEMENTS[key];
   ctx.save();
-  if (isGhost) ctx.globalAlpha = 0.85;
+  if (isGhost) ctx.globalAlpha = 0.88;
 
-  // Flask body
+  // Flask neck
+  const neckW = radius * 0.48;
+  const neckH = radius * 0.55;
+  ctx.fillStyle = "rgba(226, 232, 240, 0.12)";
+  ctx.strokeStyle = "rgba(226, 232, 240, 0.65)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.rect(x - neckW / 2, y - radius - neckH + 6, neckW, neckH);
+  ctx.fill();
+  ctx.stroke();
+
+  // Flask rim
+  ctx.beginPath();
+  ctx.roundRect(x - neckW * 0.68, y - radius - neckH + 2, neckW * 1.36, 6, 3);
+  ctx.fillStyle = "rgba(226, 232, 240, 0.5)";
+  ctx.fill();
+
+  // Round-bottom glass body
   ctx.beginPath();
   ctx.arc(x, y, radius, 0, Math.PI * 2);
-  ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+  ctx.fillStyle = "rgba(15, 23, 42, 0.82)";
   ctx.fill();
   ctx.lineWidth = 2.5;
   ctx.strokeStyle = el.color;
   ctx.stroke();
 
-  // Liquid fill inside bottom half
+  // Colorful gradient liquid inside bottom half
+  const grad = ctx.createLinearGradient(x, y - 4, x, y + radius);
+  grad.addColorStop(0, el.color + "aa");
+  grad.addColorStop(1, el.color + "ee");
   ctx.beginPath();
-  ctx.arc(x, y, radius - 4, 0.15 * Math.PI, 0.85 * Math.PI);
+  ctx.arc(x, y, radius - 4, 0.12 * Math.PI, 0.88 * Math.PI);
   ctx.closePath();
-  ctx.fillStyle = el.color + "55";
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  // Specular glass highlight
+  ctx.beginPath();
+  ctx.arc(x - radius * 0.35, y - radius * 0.35, radius * 0.22, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
   ctx.fill();
 
   // Formula text
-  ctx.fillStyle = "#f8fafc";
-  ctx.font = "bold 18px 'Segoe UI', sans-serif";
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 17px 'Segoe UI', sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(el.formula, x, y - 2);
+  ctx.fillText(el.formula, x, y + 2);
 
   // Element name below
-  ctx.fillStyle = "#94a3b8";
-  ctx.font = "12px 'Segoe UI', sans-serif";
+  ctx.fillStyle = "#cbd5e1";
+  ctx.font = "600 12px 'Segoe UI', sans-serif";
   ctx.fillText(el.name, x, y + radius + 16);
 
   ctx.restore();
@@ -484,24 +510,64 @@ function getShelfPositions() {
   }));
 }
 
-function render() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
+function drawLabBackground() {
+  // Modern lab wall gradient
+  const wallGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+  wallGrad.addColorStop(0, "#0f172a");
+  wallGrad.addColorStop(0.65, "#16223b");
+  wallGrad.addColorStop(1, "#0b1120");
+  ctx.fillStyle = wallGrad;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  // Subtle lab grid background
-  ctx.strokeStyle = "rgba(148, 163, 184, 0.06)";
+  // Subtle lab tile grid
+  ctx.strokeStyle = "rgba(56, 189, 248, 0.05)";
   ctx.lineWidth = 1;
-  for (let gx = 0; gx < canvas.width; gx += 40) {
+  for (let gx = 0; gx < canvas.width; gx += 48) {
     ctx.beginPath();
     ctx.moveTo(gx, 0);
     ctx.lineTo(gx, canvas.height);
     ctx.stroke();
   }
-  for (let gy = 0; gy < canvas.height; gy += 40) {
+  for (let gy = 0; gy < canvas.height; gy += 48) {
     ctx.beginPath();
     ctx.moveTo(0, gy);
     ctx.lineTo(canvas.width, gy);
     ctx.stroke();
   }
+
+  // Decorative Test Tube Rack on the left
+  const rackX = 52;
+  const rackY = 205;
+  drawRoundedRect(rackX, rackY + 82, 160, 14, 5, "#334155", "#475569");
+  drawRoundedRect(rackX + 8, rackY + 28, 144, 8, 4, "#475569", null);
+  const tubeColors = ["#38bdf8", "#fb7185", "#34d399", "#fbbf24", "#a78bfa"];
+  tubeColors.forEach((col, i) => {
+    const tx = rackX + 24 + i * 28;
+    ctx.fillStyle = "rgba(226, 232, 240, 0.14)";
+    ctx.strokeStyle = "rgba(226, 232, 240, 0.4)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(tx - 7, rackY, 14, 82, [2, 2, 7, 7]);
+    ctx.fill();
+    ctx.stroke();
+
+    // Colored liquid inside test tube
+    ctx.fillStyle = col + "cc";
+    ctx.beginPath();
+    ctx.roundRect(tx - 5, rackY + 34 + (i % 2) * 10, 10, 46 - (i % 2) * 10, [0, 0, 5, 5]);
+    ctx.fill();
+  });
+
+  // Lab Bench Surface
+  ctx.fillStyle = "#1e293b";
+  ctx.fillRect(0, 390, canvas.width, 210);
+  ctx.fillStyle = "rgba(56, 189, 248, 0.25)";
+  ctx.fillRect(0, 390, canvas.width, 3);
+}
+
+function render() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  drawLabBackground();
 
   const lvl = LEVELS[state.levelIndex];
 

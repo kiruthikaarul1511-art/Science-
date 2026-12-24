@@ -10,6 +10,8 @@ const ctx = canvas.getContext("2d");
 const hudLevel = document.getElementById("hud-level");
 const hudScore = document.getElementById("hud-score");
 const hudMoves = document.getElementById("hud-moves");
+const hudTimer = document.getElementById("hud-timer");
+const hudProgress = document.getElementById("hud-progress");
 const btnNotebook = document.getElementById("btn-notebook");
 const btnLevels = document.getElementById("btn-levels");
 const btnReset = document.getElementById("btn-reset");
@@ -256,6 +258,7 @@ const state = {
   statusColor: "#94a3b8",
   levelWon: false,
   time: 0,
+  timeLeft: 60,
   hazard: { x: 400, y: 120, vx: 170, r: 18 },
 };
 
@@ -275,6 +278,7 @@ const LAYOUT = {
 function loadLevel(index) {
   state.levelIndex = index;
   state.moves = 0;
+  state.timeLeft = 60;
   state.heatOn = false;
   state.catalystOn = false;
   state.slots = [null, null, null, null];
@@ -293,9 +297,13 @@ function loadLevel(index) {
 }
 
 function updateHUD() {
+  const lvl = LEVELS[state.levelIndex];
+  const placedCount = state.slots.filter(Boolean).length;
   hudLevel.textContent = `${state.levelIndex + 1} / ${LEVELS.length}`;
   hudScore.textContent = state.score;
   hudMoves.textContent = state.moves;
+  hudTimer.textContent = `${Math.ceil(state.timeLeft)}s`;
+  hudProgress.textContent = `${placedCount}/${lvl.required.length}`;
 }
 
 // ============================================================================
@@ -1087,6 +1095,16 @@ function loop(now) {
   state.time += dt;
 
   updateParticles(dt);
+  if (!state.levelWon && menuOverlay.classList.contains("hidden")) {
+    state.timeLeft = Math.max(0, state.timeLeft - dt);
+    hudTimer.textContent = `${Math.ceil(state.timeLeft)}s`;
+    if (state.timeLeft <= 0) {
+      sfx.error();
+      loadLevel(state.levelIndex);
+      state.statusMessage = "Time's up! Experiment reset.";
+      state.statusColor = "#fb7185";
+    }
+  }
   render();
   requestAnimationFrame(loop);
 }

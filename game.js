@@ -402,6 +402,8 @@ function attemptReaction() {
     state.moves <= lvl.parMoves ? 3 : state.moves <= lvl.parMoves + 2 ? 2 : 1;
   const points = starsCount * 100;
   state.score += points;
+  state.statusMessage = `Success! +${points} pts — ${lvl.targetName} synthesized!`;
+  state.statusColor = "#34d399";
   state.completedLevels.add(lvl.id);
   state.discoveredCompounds.set(lvl.targetFormula, {
     name: lvl.targetName,

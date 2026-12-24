@@ -12,6 +12,7 @@ const hudScore = document.getElementById("hud-score");
 const hudMoves = document.getElementById("hud-moves");
 const hudTimer = document.getElementById("hud-timer");
 const hudProgress = document.getElementById("hud-progress");
+const hudCompleted = document.getElementById("hud-completed");
 const btnNotebook = document.getElementById("btn-notebook");
 const btnLevels = document.getElementById("btn-levels");
 const btnReset = document.getElementById("btn-reset");
@@ -307,6 +308,7 @@ function updateHUD() {
   hudMoves.textContent = state.moves;
   hudTimer.textContent = `${Math.ceil(state.timeLeft)}s`;
   hudProgress.textContent = `${placedCount}/${lvl.required.length}`;
+  hudCompleted.textContent = `${state.completedLevels.size}/${LEVELS.length}`;
 }
 
 // ============================================================================

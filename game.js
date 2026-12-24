@@ -330,8 +330,11 @@ function spawnParticles(x, y, color, count = 24) {
 
 function updateParticles(dt) {
   const lvl = LEVELS[state.levelIndex];
-  if (lvl.hasMovingHazard && !state.levelWon) {
-    state.hazard.x += state.hazard.vx * dt;
+  if (lvl.hasMovingHazard && !state.levelWon && !state.levelLost) {
+    // Smoothly varying horizontal + vertical wave pattern
+    const speedScale = 1 + 0.35 * Math.sin(state.time * 1.4);
+    state.hazard.x += state.hazard.vx * speedScale * dt;
+    state.hazard.y = LAYOUT.chamber.y + LAYOUT.chamber.h / 2 + Math.sin(state.time * 3.2) * 42;
     const minX = LAYOUT.chamber.x + 28;
     const maxX = LAYOUT.chamber.x + LAYOUT.chamber.w - 28;
     if (state.hazard.x <= minX) {

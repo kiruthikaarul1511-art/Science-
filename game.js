@@ -1,0 +1,828 @@
+/**
+ * Science Lab (G0378) — 2D Educational Chemistry Puzzle Game
+ * Built with HTML5 Canvas, Vanilla JS, and Web Audio API.
+ */
+
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+// HUD & Modal Elements
+const hudLevel = document.getElementById("hud-level");
+const hudScore = document.getElementById("hud-score");
+const hudMoves = document.getElementById("hud-moves");
+const btnNotebook = document.getElementById("btn-notebook");
+const btnLevels = document.getElementById("btn-levels");
+const btnReset = document.getElementById("btn-reset");
+const btnSound = document.getElementById("btn-sound");
+
+const modalOverlay = document.getElementById("modal-overlay");
+const modalStars = document.getElementById("modal-stars");
+const modalTitle = document.getElementById("modal-title");
+const modalEquation = document.getElementById("modal-equation");
+const modalFact = document.getElementById("modal-fact");
+const btnReplay = document.getElementById("btn-replay");
+const btnNext = document.getElementById("btn-next");
+
+const levelsOverlay = document.getElementById("levels-overlay");
+const levelsGrid = document.getElementById("levels-grid");
+const btnCloseLevels = document.getElementById("btn-close-levels");
+
+const notebookOverlay = document.getElementById("notebook-overlay");
+const notebookList = document.getElementById("notebook-list");
+const btnCloseNotebook = document.getElementById("btn-close-notebook");
+
+// ============================================================================
+// Web Audio Synthesizer (No external assets required)
+// ============================================================================
+class SoundFX {
+  constructor() {
+    this.enabled = true;
+    this.ctx = null;
+  }
+
+  init() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) this.ctx = new AudioCtx();
+    }
+    if (this.ctx && this.ctx.state === "suspended") {
+      this.ctx.resume();
+    }
+  }
+
+  playTone(freq, type = "sine", duration = 0.12, volume = 0.12) {
+    if (!this.enabled) return;
+    this.init();
+    if (!this.ctx) return;
+
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+    gain.gain.setValueAtTime(volume, this.ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start();
+    osc.stop(this.ctx.currentTime + duration);
+  }
+
+  pickup() {
+    this.playTone(420, "sine", 0.08, 0.1);
+  }
+
+  drop() {
+    this.playTone(300, "triangle", 0.1, 0.12);
+  }
+
+  toggle() {
+    this.playTone(540, "sine", 0.07, 0.09);
+  }
+
+  error() {
+    this.playTone(170, "sawtooth", 0.18, 0.1);
+  }
+
+  success() {
+    if (!this.enabled) return;
+    [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+      setTimeout(() => this.playTone(freq, "triangle", 0.22, 0.12), i * 85);
+    });
+  }
+}
+
+const sfx = new SoundFX();
+
+// ============================================================================
+// Chemical Data & 8 Progressive Puzzle Levels
+// ============================================================================
+const ELEMENTS = {
+  H2: { formula: "H₂", name: "Hydrogen", color: "#38bdf8" },
+  O2: { formula: "O₂", name: "Oxygen", color: "#fb7185" },
+  Na: { formula: "Na", name: "Sodium", color: "#e2e8f0" },
+  Cl2: { formula: "Cl₂", name: "Chlorine", color: "#a3e635" },
+  C: { formula: "C", name: "Carbon", color: "#64748b" },
+  N2: { formula: "N₂", name: "Nitrogen", color: "#818cf8" },
+  S: { formula: "S", name: "Sulfur", color: "#facc15" },
+  H2O: { formula: "H₂O", name: "Water", color: "#0ea5e9" },
+  CO2: { formula: "CO₂", name: "Carbon Dioxide", color: "#94a3b8" },
+};
+
+const LEVELS = [
+  {
+    id: 1,
+    title: "Synthesize Water",
+    targetFormula: "H₂O",
+    targetName: "Water",
+    targetColor: "#0ea5e9",
+    required: ["H2", "H2", "O2"],
+    requiresHeat: true,
+    requiresCatalyst: false,
+    shelf: ["H2", "O2", "C", "N2"],
+    equation: "2H₂ + O₂  —(Heat)→  2H₂O",
+    fact: "Hydrogen gas reacts with oxygen when ignited by heat, releasing energy and forming liquid water (H₂O).",
+    parMoves: 4,
+  },
+  {
+    id: 2,
+    title: "Create Table Salt",
+    targetFormula: "NaCl",
+    targetName: "Sodium Chloride",
+    targetColor: "#f8fafc",
+    required: ["Na", "Cl2"],
+    requiresHeat: false,
+    requiresCatalyst: false,
+    shelf: ["Na", "Cl2", "H2", "O2"],
+    equation: "2Na + Cl₂  →  2NaCl",
+    fact: "Reactive sodium metal (Na) and toxic chlorine gas (Cl₂) combine vigorously to form harmless table salt (NaCl).",
+    parMoves: 2,
+  },
+  {
+    id: 3,
+    title: "Form Carbon Dioxide",
+    targetFormula: "CO₂",
+    targetName: "Carbon Dioxide",
+    targetColor: "#94a3b8",
+    required: ["C", "O2"],
+    requiresHeat: true,
+    requiresCatalyst: false,
+    shelf: ["C", "O2", "N2", "H2"],
+    equation: "C + O₂  —(Heat)→  CO₂",
+    fact: "Burning carbon in oxygen produces carbon dioxide (CO₂), a gas essential for plant photosynthesis.",
+    parMoves: 3,
+  },
+  {
+    id: 4,
+    title: "Hydrochloric Acid",
+    targetFormula: "HCl",
+    targetName: "Hydrochloric Acid",
+    targetColor: "#bef264",
+    required: ["H2", "Cl2"],
+    requiresHeat: false,
+    requiresCatalyst: true,
+    shelf: ["H2", "Cl2", "Na", "O2"],
+    equation: "H₂ + Cl₂  —(Catalyst)→  2HCl",
+    fact: "Hydrogen and chlorine react in the presence of UV light or a catalyst to form hydrogen chloride (HCl).",
+    parMoves: 3,
+  },
+  {
+    id: 5,
+    title: "Synthesize Methane",
+    targetFormula: "CH₄",
+    targetName: "Methane",
+    targetColor: "#34d399",
+    required: ["C", "H2", "H2"],
+    requiresHeat: true,
+    requiresCatalyst: true,
+    shelf: ["C", "H2", "O2", "Cl2"],
+    equation: "C + 2H₂  —(Heat + Catalyst)→  CH₄",
+    fact: "Methane (CH₄) is the simplest hydrocarbon and the primary component of natural gas.",
+    parMoves: 5,
+  },
+  {
+    id: 6,
+    title: "Ammonia (Haber Process)",
+    targetFormula: "NH₃",
+    targetName: "Ammonia",
+    targetColor: "#a78bfa",
+    required: ["N2", "H2", "H2", "H2"],
+    requiresHeat: true,
+    requiresCatalyst: true,
+    shelf: ["N2", "H2", "O2", "C"],
+    equation: "N₂ + 3H₂  —(Heat + Catalyst)→  2NH₃",
+    fact: "The Haber-Bosch process uses high heat and an iron catalyst to turn nitrogen and hydrogen into ammonia for fertilizers.",
+    parMoves: 6,
+  },
+  {
+    id: 7,
+    title: "Sulfur Dioxide",
+    targetFormula: "SO₂",
+    targetName: "Sulfur Dioxide",
+    targetColor: "#fde047",
+    required: ["S", "O2"],
+    requiresHeat: true,
+    requiresCatalyst: false,
+    shelf: ["S", "O2", "C", "N2"],
+    equation: "S + O₂  —(Heat)→  SO₂",
+    fact: "Burning yellow sulfur in oxygen produces pungent sulfur dioxide (SO₂), a key precursor to sulfuric acid.",
+    parMoves: 3,
+  },
+  {
+    id: 8,
+    title: "Carbonic Acid",
+    targetFormula: "H₂CO₃",
+    targetName: "Carbonic Acid",
+    targetColor: "#67e8f9",
+    required: ["H2O", "CO2"],
+    requiresHeat: false,
+    requiresCatalyst: false,
+    shelf: ["H2O", "CO2", "O2", "Na"],
+    equation: "H₂O + CO₂  ⇌  H₂CO₃",
+    fact: "Carbon dioxide dissolves in water to form weak carbonic acid (H₂CO₃), which gives sparkling water its fizz!",
+    parMoves: 2,
+  },
+];
+
+// ============================================================================
+// Game State
+// ============================================================================
+const state = {
+  levelIndex: 0,
+  score: 0,
+  moves: 0,
+  completedLevels: new Set(),
+  discoveredCompounds: new Map(),
+  heatOn: false,
+  catalystOn: false,
+  slots: [null, null, null, null], // Up to 4 reactants in the reaction chamber
+  dragging: null, // { key, x, y, offsetX, offsetY }
+  particles: [],
+  bubbles: [],
+  statusMessage: "Drag elements into the Reaction Chamber!",
+  statusColor: "#94a3b8",
+  levelWon: false,
+  time: 0,
+};
+
+// Layout geometry (960 x 600 logical canvas)
+const LAYOUT = {
+  targetBox: { x: 40, y: 30, w: 240, h: 120 },
+  chamber: { x: 320, y: 70, w: 400, h: 250 },
+  burnerBtn: { x: 760, y: 90, w: 160, h: 64 },
+  catalystBtn: { x: 760, y: 175, w: 160, h: 64 },
+  reactBtn: { x: 760, y: 265, w: 160, h: 56 },
+  shelfY: 420,
+};
+
+// ============================================================================
+// Initialization & Level Management
+// ============================================================================
+function loadLevel(index) {
+  state.levelIndex = index;
+  state.moves = 0;
+  state.heatOn = false;
+  state.catalystOn = false;
+  state.slots = [null, null, null, null];
+  state.dragging = null;
+  state.levelWon = false;
+
+  const lvl = LEVELS[index];
+  state.statusMessage = `Goal: Synthesize ${lvl.targetName} (${lvl.targetFormula})`;
+  state.statusColor = "#38bdf8";
+
+  modalOverlay.classList.add("hidden");
+  updateHUD();
+}
+
+function updateHUD() {
+  hudLevel.textContent = `${state.levelIndex + 1} / ${LEVELS.length}`;
+  hudScore.textContent = state.score;
+  hudMoves.textContent = state.moves;
+}
+
+// ============================================================================
+// Particle & Bubble Effects
+// ============================================================================
+function spawnParticles(x, y, color, count = 24) {
+  for (let i = 0; i < count; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 1.5 + Math.random() * 4.5;
+    state.particles.push({
+      x,
+      y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 1.5,
+      radius: 3 + Math.random() * 4,
+      color,
+      life: 1,
+    });
+  }
+}
+
+function updateParticles(dt) {
+  for (let i = state.particles.length - 1; i >= 0; i--) {
+    const p = state.particles[i];
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += 0.08;
+    p.life -= dt * 1.4;
+    if (p.life <= 0) state.particles.splice(i, 1);
+  }
+
+  // Ambient bubbles in reaction chamber
+  if (Math.random() < 0.15) {
+    const filledCount = state.slots.filter(Boolean).length;
+    if (filledCount > 0 || state.heatOn) {
+      state.bubbles.push({
+        x: LAYOUT.chamber.x + 60 + Math.random() * (LAYOUT.chamber.w - 120),
+        y: LAYOUT.chamber.y + LAYOUT.chamber.h - 25,
+        r: 2 + Math.random() * 4,
+        vy: 0.8 + Math.random() * 1.4,
+        alpha: 0.7,
+      });
+    }
+  }
+
+  for (let i = state.bubbles.length - 1; i >= 0; i--) {
+    const b = state.bubbles[i];
+    b.y -= b.vy;
+    b.alpha -= 0.008;
+    if (b.alpha <= 0 || b.y < LAYOUT.chamber.y + 40) {
+      state.bubbles.splice(i, 1);
+    }
+  }
+}
+
+// ============================================================================
+// Reaction Logic
+// ============================================================================
+function attemptReaction() {
+  if (state.levelWon) return;
+
+  const lvl = LEVELS[state.levelIndex];
+  const placed = state.slots.filter(Boolean).sort();
+  const required = [...lvl.required].sort();
+
+  const elementsMatch =
+    placed.length === required.length &&
+    placed.every((val, idx) => val === required[idx]);
+
+  if (!elementsMatch) {
+    sfx.error();
+    state.statusMessage = "Incorrect reactants! Check the target formula.";
+    state.statusColor = "#fb7185";
+    spawnParticles(
+      LAYOUT.chamber.x + LAYOUT.chamber.w / 2,
+      LAYOUT.chamber.y + LAYOUT.chamber.h / 2,
+      "#fb7185",
+      12
+    );
+    return;
+  }
+
+  if (lvl.requiresHeat && !state.heatOn) {
+    sfx.error();
+    state.statusMessage = "This reaction needs HEAT! Turn on the Bunsen Burner.";
+    state.statusColor = "#fbbf24";
+    return;
+  }
+
+  if (lvl.requiresCatalyst && !state.catalystOn) {
+    sfx.error();
+    state.statusMessage = "This reaction needs a CATALYST! Enable the Catalyst.";
+    state.statusColor = "#a78bfa";
+    return;
+  }
+
+  // Success!
+  state.levelWon = true;
+  sfx.success();
+  spawnParticles(
+    LAYOUT.chamber.x + LAYOUT.chamber.w / 2,
+    LAYOUT.chamber.y + LAYOUT.chamber.h / 2,
+    lvl.targetColor,
+    45
+  );
+
+  const starsCount =
+    state.moves <= lvl.parMoves ? 3 : state.moves <= lvl.parMoves + 2 ? 2 : 1;
+  const points = starsCount * 100;
+  state.score += points;
+  state.completedLevels.add(lvl.id);
+  state.discoveredCompounds.set(lvl.targetFormula, {
+    name: lvl.targetName,
+    equation: lvl.equation,
+    fact: lvl.fact,
+  });
+
+  updateHUD();
+
+  setTimeout(() => {
+    modalStars.textContent = "★".repeat(starsCount) + "☆".repeat(3 - starsCount);
+    modalTitle.textContent = `${lvl.targetName} Synthesized!`;
+    modalEquation.textContent = lvl.equation;
+    modalFact.textContent = lvl.fact;
+    btnNext.textContent =
+      state.levelIndex < LEVELS.length - 1
+        ? "Next Experiment →"
+        : "Play Again ↻";
+    modalOverlay.classList.remove("hidden");
+  }, 550);
+}
+
+// ============================================================================
+// Canvas Rendering
+// ============================================================================
+function drawRoundedRect(x, y, w, h, r, fill, stroke) {
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+  if (fill) {
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+  if (stroke) {
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+}
+
+function drawFlask(x, y, key, radius = 34, isGhost = false) {
+  const el = ELEMENTS[key];
+  ctx.save();
+  if (isGhost) ctx.globalAlpha = 0.85;
+
+  // Flask body
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+  ctx.fill();
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = el.color;
+  ctx.stroke();
+
+  // Liquid fill inside bottom half
+  ctx.beginPath();
+  ctx.arc(x, y, radius - 4, 0.15 * Math.PI, 0.85 * Math.PI);
+  ctx.closePath();
+  ctx.fillStyle = el.color + "55";
+  ctx.fill();
+
+  // Formula text
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "bold 18px 'Segoe UI', sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(el.formula, x, y - 2);
+
+  // Element name below
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "12px 'Segoe UI', sans-serif";
+  ctx.fillText(el.name, x, y + radius + 16);
+
+  ctx.restore();
+}
+
+function getSlotPositions() {
+  const { x, y, w, h } = LAYOUT.chamber;
+  const startX = x + 65;
+  const spacing = 90;
+  const slotY = y + h / 2 + 10;
+  return [0, 1, 2, 3].map((i) => ({ x: startX + i * spacing, y: slotY }));
+}
+
+function getShelfPositions() {
+  const lvl = LEVELS[state.levelIndex];
+  const count = lvl.shelf.length;
+  const totalW = (count - 1) * 140;
+  const startX = canvas.width / 2 - totalW / 2;
+  return lvl.shelf.map((key, i) => ({
+    key,
+    x: startX + i * 140,
+    y: LAYOUT.shelfY + 55,
+  }));
+}
+
+function render() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Subtle lab grid background
+  ctx.strokeStyle = "rgba(148, 163, 184, 0.06)";
+  ctx.lineWidth = 1;
+  for (let gx = 0; gx < canvas.width; gx += 40) {
+    ctx.beginPath();
+    ctx.moveTo(gx, 0);
+    ctx.lineTo(gx, canvas.height);
+    ctx.stroke();
+  }
+  for (let gy = 0; gy < canvas.height; gy += 40) {
+    ctx.beginPath();
+    ctx.moveTo(0, gy);
+    ctx.lineTo(canvas.width, gy);
+    ctx.stroke();
+  }
+
+  const lvl = LEVELS[state.levelIndex];
+
+  // 1. Target Molecule Card
+  const tb = LAYOUT.targetBox;
+  drawRoundedRect(tb.x, tb.y, tb.w, tb.h, 14, "rgba(19, 28, 49, 0.9)", "rgba(56, 189, 248, 0.35)");
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "bold 12px 'Segoe UI', sans-serif";
+  ctx.textAlign = "left";
+  ctx.fillText("TARGET COMPOUND", tb.x + 16, tb.y + 24);
+
+  ctx.fillStyle = lvl.targetColor;
+  ctx.font = "bold 32px 'Segoe UI', sans-serif";
+  ctx.fillText(lvl.targetFormula, tb.x + 16, tb.y + 64);
+
+  ctx.fillStyle = "#f1f5f9";
+  ctx.font = "15px 'Segoe UI', sans-serif";
+  ctx.fillText(lvl.targetName, tb.x + 16, tb.y + 96);
+
+  // 2. Reaction Chamber
+  const ch = LAYOUT.chamber;
+  drawRoundedRect(ch.x, ch.y, ch.w, ch.h, 18, "rgba(15, 23, 42, 0.85)", "rgba(148, 163, 184, 0.3)");
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "bold 13px 'Segoe UI', sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("REACTION CHAMBER (Click slot to remove)", ch.x + ch.w / 2, ch.y + 26);
+
+  // Bunsen Burner flame under chamber if heatOn
+  if (state.heatOn) {
+    const flameX = ch.x + ch.w / 2;
+    const flameY = ch.y + ch.h + 8;
+    const flicker = Math.sin(state.time * 18) * 4;
+    ctx.beginPath();
+    ctx.moveTo(flameX - 24, flameY + 18);
+    ctx.quadraticCurveTo(flameX, flameY - 22 + flicker, flameX + 24, flameY + 18);
+    ctx.closePath();
+    ctx.fillStyle = "rgba(251, 146, 60, 0.85)";
+    ctx.fill();
+  }
+
+  // Slots inside chamber
+  const slots = getSlotPositions();
+  slots.forEach((pos, idx) => {
+    ctx.beginPath();
+    ctx.arc(pos.x, pos.y, 34, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.3)";
+    ctx.setLineDash([5, 5]);
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    if (state.slots[idx]) {
+      drawFlask(pos.x, pos.y, state.slots[idx], 32);
+    } else {
+      ctx.fillStyle = "rgba(148, 163, 184, 0.3)";
+      ctx.font = "12px 'Segoe UI', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("+", pos.x, pos.y + 4);
+    }
+  });
+
+  // Ambient bubbles
+  state.bubbles.forEach((b) => {
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(56, 189, 248, ${b.alpha})`;
+    ctx.fill();
+  });
+
+  // 3. Apparatus Controls (Heat, Catalyst, React!)
+  const bb = LAYOUT.burnerBtn;
+  drawRoundedRect(
+    bb.x,
+    bb.y,
+    bb.w,
+    bb.h,
+    12,
+    state.heatOn ? "rgba(249, 115, 22, 0.25)" : "rgba(30, 41, 59, 0.85)",
+    state.heatOn ? "#fb923c" : "rgba(148, 163, 184, 0.25)"
+  );
+  ctx.fillStyle = state.heatOn ? "#fdba74" : "#cbd5e1";
+  ctx.font = "bold 14px 'Segoe UI', sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(`🔥 Heat: ${state.heatOn ? "ON" : "OFF"}`, bb.x + bb.w / 2, bb.y + 38);
+
+  const cb = LAYOUT.catalystBtn;
+  drawRoundedRect(
+    cb.x,
+    cb.y,
+    cb.w,
+    cb.h,
+    12,
+    state.catalystOn ? "rgba(167, 139, 250, 0.25)" : "rgba(30, 41, 59, 0.85)",
+    state.catalystOn ? "#a78bfa" : "rgba(148, 163, 184, 0.25)"
+  );
+  ctx.fillStyle = state.catalystOn ? "#ddd6fe" : "#cbd5e1";
+  ctx.fillText(`⚡ Catalyst: ${state.catalystOn ? "ON" : "OFF"}`, cb.x + cb.w / 2, cb.y + 38);
+
+  const rb = LAYOUT.reactBtn;
+  drawRoundedRect(rb.x, rb.y, rb.w, rb.h, 12, "#10b981", "#34d399");
+  ctx.fillStyle = "#022c22";
+  ctx.font = "bold 16px 'Segoe UI', sans-serif";
+  ctx.fillText("MIX & REACT", rb.x + rb.w / 2, rb.y + 34);
+
+  // 4. Status Banner
+  ctx.fillStyle = state.statusColor;
+  ctx.font = "600 15px 'Segoe UI', sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(state.statusMessage, canvas.width / 2, 375);
+
+  // 5. Element Shelf
+  drawRoundedRect(40, LAYOUT.shelfY, canvas.width - 80, 145, 16, "rgba(19, 28, 49, 0.9)", "rgba(148, 163, 184, 0.2)");
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "bold 12px 'Segoe UI', sans-serif";
+  ctx.textAlign = "left";
+  ctx.fillText("ELEMENT SHELF (Drag into chamber)", 60, LAYOUT.shelfY + 24);
+
+  const shelfItems = getShelfPositions();
+  shelfItems.forEach((item) => {
+    drawFlask(item.x, item.y, item.key, 34);
+  });
+
+  // 6. Dragging Flask
+  if (state.dragging) {
+    drawFlask(state.dragging.x, state.dragging.y, state.dragging.key, 36, true);
+  }
+
+  // 7. Particles
+  state.particles.forEach((p) => {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, p.life);
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+    ctx.fillStyle = p.color;
+    ctx.fill();
+    ctx.restore();
+  });
+}
+
+// ============================================================================
+// Input Handling (Mouse & Touch)
+// ============================================================================
+function getCanvasCoords(e) {
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
+  const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+  const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+  return {
+    x: (clientX - rect.left) * scaleX,
+    y: (clientY - rect.top) * scaleY,
+  };
+}
+
+function hitRect(x, y, r) {
+  return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+}
+
+function onPointerDown(e) {
+  if (state.levelWon) return;
+  const { x, y } = getCanvasCoords(e);
+
+  // Check Apparatus Buttons
+  if (hitRect(x, y, LAYOUT.burnerBtn)) {
+    state.heatOn = !state.heatOn;
+    state.moves++;
+    sfx.toggle();
+    updateHUD();
+    return;
+  }
+  if (hitRect(x, y, LAYOUT.catalystBtn)) {
+    state.catalystOn = !state.catalystOn;
+    state.moves++;
+    sfx.toggle();
+    updateHUD();
+    return;
+  }
+  if (hitRect(x, y, LAYOUT.reactBtn)) {
+    attemptReaction();
+    return;
+  }
+
+  // Check Shelf Flasks (start drag)
+  const shelfItems = getShelfPositions();
+  for (const item of shelfItems) {
+    if (Math.hypot(x - item.x, y - item.y) <= 38) {
+      sfx.pickup();
+      state.dragging = { key: item.key, x, y };
+      return;
+    }
+  }
+
+  // Check Chamber Slots (click to remove)
+  const slots = getSlotPositions();
+  for (let i = 0; i < slots.length; i++) {
+    if (state.slots[i] && Math.hypot(x - slots[i].x, y - slots[i].y) <= 36) {
+      state.slots[i] = null;
+      sfx.toggle();
+      return;
+    }
+  }
+}
+
+function onPointerMove(e) {
+  if (!state.dragging) return;
+  const { x, y } = getCanvasCoords(e);
+  state.dragging.x = x;
+  state.dragging.y = y;
+}
+
+function onPointerUp() {
+  if (!state.dragging) return;
+  const { key, x, y } = state.dragging;
+  state.dragging = null;
+
+  // Check if dropped inside Reaction Chamber
+  if (hitRect(x, y, LAYOUT.chamber)) {
+    const emptyIdx = state.slots.findIndex((s) => s === null);
+    if (emptyIdx !== -1) {
+      state.slots[emptyIdx] = key;
+      state.moves++;
+      sfx.drop();
+      updateHUD();
+    } else {
+      sfx.error();
+      state.statusMessage = "Chamber is full! Click a slot to remove an element.";
+      state.statusColor = "#fbbf24";
+    }
+  }
+}
+
+canvas.addEventListener("mousedown", onPointerDown);
+window.addEventListener("mousemove", onPointerMove);
+window.addEventListener("mouseup", onPointerUp);
+
+canvas.addEventListener("touchstart", (e) => {
+  e.preventDefault();
+  onPointerDown(e);
+});
+window.addEventListener("touchmove", (e) => {
+  if (state.dragging) e.preventDefault();
+  onPointerMove(e);
+});
+window.addEventListener("touchend", onPointerUp);
+
+// ============================================================================
+// UI Buttons & Modals
+// ============================================================================
+btnReset.addEventListener("click", () => {
+  sfx.toggle();
+  loadLevel(state.levelIndex);
+});
+
+btnSound.addEventListener("click", () => {
+  sfx.enabled = !sfx.enabled;
+  btnSound.textContent = sfx.enabled ? "🔊" : "🔇";
+});
+
+btnReplay.addEventListener("click", () => loadLevel(state.levelIndex));
+
+btnNext.addEventListener("click", () => {
+  const nextIdx = (state.levelIndex + 1) % LEVELS.length;
+  loadLevel(nextIdx);
+});
+
+btnLevels.addEventListener("click", () => {
+  levelsGrid.innerHTML = "";
+  LEVELS.forEach((lvl, idx) => {
+    const tile = document.createElement("div");
+    tile.className = `level-tile ${state.completedLevels.has(lvl.id) ? "completed" : ""}`;
+    tile.innerHTML = `
+      <div class="lvl-num">Level ${lvl.id}</div>
+      <div class="lvl-formula">${lvl.targetFormula}</div>
+      <div class="lvl-name">${lvl.targetName}</div>
+    `;
+    tile.addEventListener("click", () => {
+      levelsOverlay.classList.add("hidden");
+      loadLevel(idx);
+    });
+    levelsGrid.appendChild(tile);
+  });
+  levelsOverlay.classList.remove("hidden");
+});
+
+btnCloseLevels.addEventListener("click", () => levelsOverlay.classList.add("hidden"));
+
+btnNotebook.addEventListener("click", () => {
+  notebookList.innerHTML = "";
+  if (state.discoveredCompounds.size === 0) {
+    notebookList.innerHTML =
+      "<p style='color:#94a3b8'>No compounds synthesized yet. Complete experiments to fill your Lab Notebook!</p>";
+  } else {
+    state.discoveredCompounds.forEach((info, formula) => {
+      const item = document.createElement("div");
+      item.className = "notebook-item";
+      item.innerHTML = `
+        <h3>${info.name} (${formula})</h3>
+        <p><strong>Equation:</strong> ${info.equation}</p>
+        <p>${info.fact}</p>
+      `;
+      notebookList.appendChild(item);
+    });
+  }
+  notebookOverlay.classList.remove("hidden");
+});
+
+btnCloseNotebook.addEventListener("click", () => notebookOverlay.classList.add("hidden"));
+
+// ============================================================================
+// Main Loop
+// ============================================================================
+let lastTime = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  state.time += dt;
+
+  updateParticles(dt);
+  render();
+  requestAnimationFrame(loop);
+}
+
+loadLevel(0);
+requestAnimationFrame(loop);

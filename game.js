@@ -743,7 +743,7 @@ function render() {
   ctx.fillStyle = "#94a3b8";
   ctx.font = "bold 12px 'Segoe UI', sans-serif";
   ctx.textAlign = "left";
-  ctx.fillText("ELEMENT SHELF (Drag into chamber)", 60, LAYOUT.shelfY + 24);
+  ctx.fillText("ELEMENT SHELF (Click or drag into chamber)", 60, LAYOUT.shelfY + 24);
 
   const shelfItems = getShelfPositions();
   shelfItems.forEach((item) => {
@@ -810,12 +810,12 @@ function onPointerDown(e) {
     return;
   }
 
-  // Check Shelf Flasks (start drag)
+  // Check Shelf Flasks (start drag or click)
   const shelfItems = getShelfPositions();
   for (const item of shelfItems) {
     if (Math.hypot(x - item.x, y - item.y) <= 38) {
       sfx.pickup();
-      state.dragging = { key: item.key, x, y };
+      state.dragging = { key: item.key, x, y, startX: x, startY: y };
       return;
     }
   }
@@ -840,11 +840,13 @@ function onPointerMove(e) {
 
 function onPointerUp() {
   if (!state.dragging) return;
-  const { key, x, y } = state.dragging;
+  const { key, x, y, startX, startY } = state.dragging;
   state.dragging = null;
 
-  // Check if dropped inside Reaction Chamber
-  if (hitRect(x, y, LAYOUT.chamber)) {
+  const isClick = Math.hypot(x - startX, y - startY) < 10;
+
+  // Place in Reaction Chamber on click OR if dropped inside chamber
+  if (isClick || hitRect(x, y, LAYOUT.chamber)) {
     const emptyIdx = state.slots.findIndex((s) => s === null);
     if (emptyIdx !== -1) {
       state.slots[emptyIdx] = key;

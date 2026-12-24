@@ -280,6 +280,67 @@ body {
   color: var(--text-primary);
 }
 
+.guide-box {
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+}
+
+.guide-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.guide-header h3 {
+  font-size: 1rem;
+  color: var(--accent-cyan);
+}
+
+.guide-counter {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.guide-step-text {
+  font-size: 0.94rem;
+  color: var(--text-primary);
+  line-height: 1.45;
+  margin-bottom: 8px;
+}
+
+.guide-hint-text {
+  font-size: 0.86rem;
+  color: var(--accent-amber);
+  background: rgba(251, 191, 36, 0.1);
+  border-left: 3px solid var(--accent-amber);
+  padding: 8px 10px;
+  border-radius: 4px;
+  margin-bottom: 10px;
+}
+
+.guide-hint-text.hidden {
+  display: none;
+}
+
+.guide-controls {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.notebook-section-title {
+  font-size: 0.92rem;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
 .levels-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));

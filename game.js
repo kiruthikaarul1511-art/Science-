@@ -33,6 +33,13 @@ const btnCloseLevels = document.getElementById("btn-close-levels");
 const notebookOverlay = document.getElementById("notebook-overlay");
 const notebookList = document.getElementById("notebook-list");
 const btnCloseNotebook = document.getElementById("btn-close-notebook");
+const guideTitle = document.getElementById("guide-title");
+const guideStepCounter = document.getElementById("guide-step-counter");
+const guideStepText = document.getElementById("guide-step-text");
+const guideHintText = document.getElementById("guide-hint-text");
+const btnPrevStep = document.getElementById("btn-prev-step");
+const btnShowHint = document.getElementById("btn-show-hint");
+const btnNextStep = document.getElementById("btn-next-step");
 
 const menuOverlay = document.getElementById("menu-overlay");
 const btnStartGame = document.getElementById("btn-start-game");
@@ -1057,7 +1064,78 @@ btnLevels.addEventListener("click", () => {
 
 btnCloseLevels.addEventListener("click", () => levelsOverlay.classList.add("hidden"));
 
+let guideStepIndex = 0;
+
+function getLevelGuideSteps(lvl) {
+  const counts = {};
+  lvl.required.forEach((k) => {
+    counts[k] = (counts[k] || 0) + 1;
+  });
+  const materialsList = Object.entries(counts)
+    .map(([k, n]) => `${n}× ${ELEMENTS[k].formula} (${ELEMENTS[k].name})`)
+    .join(", ");
+
+  const steps = [];
+  let step1 = `Select or drag ${materialsList} from the Element Shelf into the Reaction Chamber.`;
+  if (lvl.blockedSlots && lvl.blockedSlots.length) {
+    step1 += ` Avoid the locked (🔒) slots.`;
+  }
+  if (lvl.hasMovingHazard) {
+    step1 += ` Time your drops to avoid the moving ☢ hazard.`;
+  }
+  steps.push(step1);
+
+  if (lvl.requiresHeat || lvl.requiresCatalyst) {
+    const conds = [];
+    if (lvl.requiresHeat) conds.push("🔥 Heat (press H or click Heat)");
+    if (lvl.requiresCatalyst) conds.push("⚡ Catalyst (press C or click Catalyst)");
+    steps.push(`Activate ${conds.join(" and ")} before mixing.`);
+  }
+
+  steps.push(`Click MIX & REACT (or press Enter/Space) to produce: ${lvl.equation}`);
+  return steps;
+}
+
+function renderLevelGuide() {
+  const lvl = LEVELS[state.levelIndex];
+  const steps = getLevelGuideSteps(lvl);
+  guideStepIndex = Math.max(0, Math.min(guideStepIndex, steps.length - 1));
+
+  const doneBadge = state.completedLevels.has(lvl.id) ? " ✓ Completed" : "";
+  guideTitle.textContent = `Level ${lvl.id}: ${lvl.title}${doneBadge}`;
+  guideStepCounter.textContent = `Step ${guideStepIndex + 1} / ${steps.length}`;
+  guideStepText.textContent = `${guideStepIndex + 1}. ${steps[guideStepIndex]}`;
+  guideHintText.textContent = `Hint: ${lvl.fact}`;
+  btnPrevStep.disabled = guideStepIndex === 0;
+  btnNextStep.disabled = guideStepIndex === steps.length - 1;
+}
+
+btnPrevStep.addEventListener("click", () => {
+  sfx.toggle();
+  if (guideStepIndex > 0) {
+    guideStepIndex--;
+    renderLevelGuide();
+  }
+});
+
+btnNextStep.addEventListener("click", () => {
+  sfx.toggle();
+  const steps = getLevelGuideSteps(LEVELS[state.levelIndex]);
+  if (guideStepIndex < steps.length - 1) {
+    guideStepIndex++;
+    renderLevelGuide();
+  }
+});
+
+btnShowHint.addEventListener("click", () => {
+  sfx.toggle();
+  guideHintText.classList.toggle("hidden");
+});
+
 btnNotebook.addEventListener("click", () => {
+  guideStepIndex = 0;
+  guideHintText.classList.add("hidden");
+  renderLevelGuide();
   notebookList.innerHTML = "";
   if (state.discoveredCompounds.size === 0) {
     notebookList.innerHTML =

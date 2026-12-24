@@ -511,16 +511,16 @@ function getShelfPositions() {
 }
 
 function drawLabBackground() {
-  // Modern lab wall gradient
+  // Deep dark blue laboratory wall gradient
   const wallGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
-  wallGrad.addColorStop(0, "#0f172a");
-  wallGrad.addColorStop(0.65, "#16223b");
-  wallGrad.addColorStop(1, "#0b1120");
+  wallGrad.addColorStop(0, "#060d1f");
+  wallGrad.addColorStop(0.65, "#0d1b3a");
+  wallGrad.addColorStop(1, "#071024");
   ctx.fillStyle = wallGrad;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
   // Subtle lab tile grid
-  ctx.strokeStyle = "rgba(56, 189, 248, 0.05)";
+  ctx.strokeStyle = "rgba(56, 189, 248, 0.06)";
   ctx.lineWidth = 1;
   for (let gx = 0; gx < canvas.width; gx += 48) {
     ctx.beginPath();
@@ -535,16 +535,43 @@ function drawLabBackground() {
     ctx.stroke();
   }
 
+  // Scientific Decoration: Wall Atom & Periodic Poster (top-right)
+  drawRoundedRect(760, 18, 160, 56, 8, "rgba(15, 23, 42, 0.75)", "rgba(56, 189, 248, 0.25)");
+  ctx.save();
+  ctx.translate(790, 46);
+  ctx.strokeStyle = "rgba(56, 189, 248, 0.6)";
+  ctx.lineWidth = 1.5;
+  for (let a = 0; a < 3; a++) {
+    ctx.save();
+    ctx.rotate((a * Math.PI) / 3);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 16, 6, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.beginPath();
+  ctx.arc(0, 0, 3, 0, Math.PI * 2);
+  ctx.fillStyle = "#38bdf8";
+  ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "bold 11px 'Segoe UI', sans-serif";
+  ctx.textAlign = "left";
+  ctx.fillText("SCIENCE LAB", 816, 42);
+  ctx.fillStyle = "#38bdf8";
+  ctx.font = "10px 'Consolas', monospace";
+  ctx.fillText("G0378 • H₂O • NaCl", 816, 58);
+
   // Decorative Test Tube Rack on the left
   const rackX = 52;
   const rackY = 205;
-  drawRoundedRect(rackX, rackY + 82, 160, 14, 5, "#334155", "#475569");
-  drawRoundedRect(rackX + 8, rackY + 28, 144, 8, 4, "#475569", null);
+  drawRoundedRect(rackX, rackY + 82, 160, 14, 5, "#1e293b", "#475569");
+  drawRoundedRect(rackX + 8, rackY + 28, 144, 8, 4, "#334155", null);
   const tubeColors = ["#38bdf8", "#fb7185", "#34d399", "#fbbf24", "#a78bfa"];
   tubeColors.forEach((col, i) => {
     const tx = rackX + 24 + i * 28;
     ctx.fillStyle = "rgba(226, 232, 240, 0.14)";
-    ctx.strokeStyle = "rgba(226, 232, 240, 0.4)";
+    ctx.strokeStyle = "rgba(226, 232, 240, 0.45)";
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.roundRect(tx - 7, rackY, 14, 82, [2, 2, 7, 7]);
@@ -558,10 +585,34 @@ function drawLabBackground() {
     ctx.fill();
   });
 
-  // Lab Bench Surface
-  ctx.fillStyle = "#1e293b";
+  // Decorative Graduated Beaker on the left bench
+  const bx = 236;
+  const by = 225;
+  ctx.fillStyle = "rgba(226, 232, 240, 0.1)";
+  ctx.strokeStyle = "rgba(226, 232, 240, 0.45)";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(bx, by, 44, 70, [2, 2, 6, 6]);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "rgba(52, 211, 153, 0.65)";
+  ctx.beginPath();
+  ctx.roundRect(bx + 3, by + 28, 38, 39, [0, 0, 4, 4]);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+  for (let t = 1; t <= 4; t++) {
+    ctx.beginPath();
+    ctx.moveTo(bx + 6, by + t * 13);
+    ctx.lineTo(bx + 15, by + t * 13);
+    ctx.stroke();
+  }
+
+  // Experiment Table / Lab Bench Surface
+  ctx.fillStyle = "#162033";
   ctx.fillRect(0, 390, canvas.width, 210);
-  ctx.fillStyle = "rgba(56, 189, 248, 0.25)";
+  ctx.fillStyle = "#1e293b";
+  ctx.fillRect(0, 390, canvas.width, 14);
+  ctx.fillStyle = "rgba(56, 189, 248, 0.3)";
   ctx.fillRect(0, 390, canvas.width, 3);
 }
 

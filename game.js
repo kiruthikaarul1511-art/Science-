@@ -125,13 +125,13 @@ const LEVELS = [
     targetFormula: "H₂O",
     targetName: "Water",
     targetColor: "#0ea5e9",
-    required: ["H2", "H2", "O2"],
-    requiresHeat: true,
+    required: ["H2", "O2"],
+    requiresHeat: false,
     requiresCatalyst: false,
     shelf: ["H2", "O2", "C", "N2"],
-    equation: "2H₂ + O₂  —(Heat)→  2H₂O",
-    fact: "Hydrogen gas reacts with oxygen when ignited by heat, releasing energy and forming liquid water (H₂O).",
-    parMoves: 4,
+    equation: "2H₂ + O₂  →  2H₂O",
+    fact: "Hydrogen gas reacts with oxygen to form liquid water (H₂O)!",
+    parMoves: 2,
   },
   {
     id: 2,
@@ -277,7 +277,10 @@ function loadLevel(index) {
   state.levelWon = false;
 
   const lvl = LEVELS[index];
-  state.statusMessage = `Goal: Synthesize ${lvl.targetName} (${lvl.targetFormula})`;
+  state.statusMessage =
+    lvl.id === 1
+      ? "Step 1: Click or drag H₂ and O₂ into the chamber. Step 2: Click MIX & REACT!"
+      : `Goal: Synthesize ${lvl.targetName} (${lvl.targetFormula})`;
   state.statusColor = "#38bdf8";
 
   modalOverlay.classList.add("hidden");

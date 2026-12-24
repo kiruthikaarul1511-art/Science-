@@ -143,6 +143,7 @@ const LEVELS = [
     targetName2: "Water",
     targetColor: "#38bdf8",
     required: ["Na", "Cl2", "H2", "O2"],
+    hasMovingHazard: true,
     requiresHeat: false,
     requiresCatalyst: false,
     shelf: ["Na", "Cl2", "H2", "O2"],
@@ -255,6 +256,7 @@ const state = {
   statusColor: "#94a3b8",
   levelWon: false,
   time: 0,
+  hazard: { x: 400, y: 120, vx: 170, r: 18 },
 };
 
 // Layout geometry (960 x 600 logical canvas)
@@ -316,6 +318,20 @@ function spawnParticles(x, y, color, count = 24) {
 }
 
 function updateParticles(dt) {
+  const lvl = LEVELS[state.levelIndex];
+  if (lvl.hasMovingHazard && !state.levelWon) {
+    state.hazard.x += state.hazard.vx * dt;
+    const minX = LAYOUT.chamber.x + 28;
+    const maxX = LAYOUT.chamber.x + LAYOUT.chamber.w - 28;
+    if (state.hazard.x <= minX) {
+      state.hazard.x = minX;
+      state.hazard.vx = Math.abs(state.hazard.vx);
+    } else if (state.hazard.x >= maxX) {
+      state.hazard.x = maxX;
+      state.hazard.vx = -Math.abs(state.hazard.vx);
+    }
+  }
+
   for (let i = state.particles.length - 1; i >= 0; i--) {
     const p = state.particles[i];
     p.x += p.vx;
@@ -758,6 +774,25 @@ function render() {
     }
   });
 
+  // Moving Hazard (Level 2)
+  if (lvl.hasMovingHazard) {
+    const hz = state.hazard;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(hz.x, hz.y, hz.r + Math.sin(state.time * 10) * 2, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(251, 113, 133, 0.28)";
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "#fb7185";
+    ctx.stroke();
+    ctx.fillStyle = "#fda4af";
+    ctx.font = "bold 16px 'Segoe UI', sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("☢", hz.x, hz.y + 1);
+    ctx.restore();
+  }
+
   // Ambient bubbles
   state.bubbles.forEach((b) => {
     ctx.beginPath();
@@ -916,7 +951,15 @@ function onPointerUp() {
 
   // Place in Reaction Chamber on click OR if dropped inside chamber
   if (isClick || hitRect(x, y, LAYOUT.chamber)) {
-    const blocked = LEVELS[state.levelIndex].blockedSlots || [];
+    const lvl = LEVELS[state.levelIndex];
+    if (!isClick && lvl.hasMovingHazard && Math.hypot(x - state.hazard.x, y - state.hazard.y) <= state.hazard.r + 24) {
+      sfx.error();
+      state.statusMessage = "Watch out! Avoid the moving hazard when dropping!";
+      state.statusColor = "#fb7185";
+      spawnParticles(x, y, "#fb7185", 10);
+      return;
+    }
+    const blocked = lvl.blockedSlots || [];
     const emptyIdx = state.slots.findIndex((s, idx) => s === null && !blocked.includes(idx));
     if (emptyIdx !== -1) {
       state.slots[emptyIdx] = key;
